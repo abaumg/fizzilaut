@@ -1,0 +1,17 @@
+{
+  "name": "Fizzilaut – Lärmampel",
+  "short_name": "Fizzilaut",
+  "description": "Lärmampel fürs Büro: zeigt per Mikrofon gemessene Lautstärke als Ampel an.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#111418",
+  "theme_color": "#111418",
+  "lang": "de",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

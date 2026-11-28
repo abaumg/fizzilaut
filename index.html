@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111418">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Fizzilaut</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-state="idle">
+  <main id="stage">
+    <div class="housing" aria-label="Lärmampel">
+      <div class="lamp red" data-lamp="red"><div class="fill"></div></div>
+      <div class="lamp yellow" data-lamp="yellow"><div class="fill"></div></div>
+      <div class="lamp green" data-lamp="green"><div class="fill"></div></div>
+    </div>
+    <p id="offLabel">Deaktiviert</p>
+    <div id="readout" aria-live="off"><span id="dbValue">--</span> <small id="unit">dB(A)</small></div>
+  </main>
+
+  <section id="history" aria-label="Pegelverlauf">
+    <div class="history-head">
+      <span>Verlauf <small id="histInfo"></small></span>
+      <div class="ranges" role="group" aria-label="Zeitraum">
+        <button type="button" data-range="300">5 min</button>
+        <button type="button" data-range="1800">30 min</button>
+        <button type="button" data-range="7200">2 h</button>
+        <button type="button" data-range="28800">8 h</button>
+        <button type="button" id="clearHistBtn" title="Verlauf leeren (Entf)">🗑 Leeren</button>
+      </div>
+    </div>
+    <div class="chart-wrap">
+      <canvas id="chart"></canvas>
+      <div id="tooltip" hidden></div>
+    </div>
+  </section>
+
+  <nav id="controls">
+    <button id="toggleBtn" type="button" title="Aktivieren/Deaktivieren (Leertaste)">⏻ Deaktivieren</button>
+    <button id="histBtn" type="button" title="Verlauf ein/aus (H)">📈</button>
+    <button id="settingsBtn" type="button" title="Einstellungen">⚙</button>
+    <button id="fsBtn" type="button" title="Vollbild (F)">⛶</button>
+  </nav>
+
+  <dialog id="settings">
+    <form method="dialog" class="card">
+      <h2>Einstellungen</h2>
+      <label id="micRow" hidden>Mikrofon <select id="micSelect"></select></label>
+      <label>Gelb ab <input type="number" id="yellowAt" min="20" max="120" step="1"> dB</label>
+      <label>Rot ab <input type="number" id="redAt" min="20" max="120" step="1"> dB</label>
+      <label>Bewertung
+        <select id="weighting">
+          <option value="A">dB(A) – wie Messgeräte</option>
+          <option value="Z">ungewichtet (dB Z)</option>
+        </select>
+      </label>
+      <label>Trägheit <input type="number" id="tau" min="0.2" max="10" step="0.1"> s</label>
+      <label>Kalibrierung (Offset) <input type="number" id="offset" min="0" max="150" step="0.1"> dB</label>
+      <p class="hint">Der Offset wird je Mikrofon und Bewertung gespeichert. Am einfachsten mit dem Assistenten einstellen. Richtwerte Büro: ruhig &lt; 50 dB(A), Gespräch ≈ 60 dB(A).</p>
+      <div class="row">
+        <button type="button" id="calibBtn">🎚 Kalibrieren …</button>
+        <button type="button" id="resetBtn">Standard</button>
+        <button value="ok" class="primary">Fertig</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="calib">
+    <div class="card">
+      <h2>Mikrofon kalibrieren <small class="step-no">Schritt <span id="calStepNo">1</span> von 3</small></h2>
+
+      <section data-step="1">
+        <p>Du brauchst ein Schallpegelmessgerät oder eine Mess-App (z. B. <b>NIOSH SLM</b> für iOS), eingestellt auf <b id="calRefUnit">dB(A)</b>.</p>
+        <p>Lege die Referenz direkt neben dieses Gerät, Mikrofone möglichst in dieselbe Richtung.</p>
+        <p class="hint">Kalibriert wird: <b id="calMic"></b> · <b id="calWeight"></b></p>
+      </section>
+
+      <section data-step="2" hidden>
+        <p>Sorge für ein <b>gleichmäßiges</b> Geräusch in Gesprächslautstärke, z. B. gleichmäßig sprechen oder Testrauschen abspielen.</p>
+        <p><button type="button" id="noiseBtn">▶ Testrauschen abspielen</button></p>
+        <p>Sobald die Referenz einen ruhigen Wert zeigt, 5 Sekunden messen und dabei den Mittelwert der Referenz ablesen.</p>
+        <p><button type="button" id="measureBtn" class="primary">5 s messen</button> <span id="calProgress" class="hint"></span></p>
+        <label>App hat gemessen <b><span id="calMeasured">–</span> dB</b></label>
+        <label>Referenz zeigt <input type="number" id="calRef" step="0.1" inputmode="decimal"> dB</label>
+      </section>
+
+      <section data-step="3" hidden>
+        <p>Offset: <b id="calOld"></b> → <b id="calNew"></b> dB (<span id="calDiff"></span>)</p>
+        <p>Der neue Wert ist schon aktiv. Vergleiche die Live-Anzeige mit der Referenz, gern auch einmal leiser und lauter.</p>
+      </section>
+
+      <p id="calLiveRow" class="cal-live" hidden>Live: <b id="calLive">--</b> dB</p>
+
+      <div class="row">
+        <button type="button" id="calCancel">Abbrechen</button>
+        <span class="spacer"></span>
+        <button type="button" id="calBack" hidden>Zurück</button>
+        <button type="button" id="calNext" class="primary">Weiter</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="app.js" type="module"></script>
+</body>
+</html>
