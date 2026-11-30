@@ -243,9 +243,16 @@ function render(db) {
 }
 
 // ---------- Kalibrierungs-Wizard ----------
-// 1. Referenz bereitlegen  2. gleichmäßiges Geräusch, 5 s messen, Referenzwert eintragen
+// 1. Referenz bereitlegen  2. gleichmäßiges Geräusch, CAL_SECONDS messen, Referenzwert eintragen
 // 3. neuen Offset live prüfen und übernehmen (Abbrechen stellt den alten wieder her)
 const calib = { step: 1, measuring: false, sum: 0, n: 0, measured: null, oldOffset: null, noise: null };
+
+// Die App mittelt beim Messen die Energie über CAL_SECONDS – bei A-Bewertung ist das ein LAeq.
+const CAL_SECONDS = 10;
+const CAL_HOWTO = {
+  A: `Am Messgerät den <b>LAeq zurücksetzen</b> und gleichzeitig hier „Messen“ drücken. Nach ${CAL_SECONDS} s den <b>LAeq</b> ablesen und eintragen.`,
+  Z: `Am Messgerät den Momentanpegel auf <b>Z</b> stellen. Sobald er ruhig ist, ${CAL_SECONDS} s messen und dabei den mittleren Wert ablesen.`,
+};
 
 function openCalib() {
   if (!stream) return;
@@ -254,7 +261,9 @@ function openCalib() {
   const mic = $('micSelect').selectedOptions[0]?.text || 'Standardmikrofon';
   $('calMic').textContent = mic;
   $('calWeight').textContent = settings.weighting === 'A' ? 'dB(A)' : 'ungewichtet (dB Z)';
-  $('calRefUnit').textContent = settings.weighting === 'A' ? 'dB(A)' : 'dB (Z/Lin)';
+  $('calRefUnit').textContent = settings.weighting === 'A' ? 'dB(A) – ideal mit LAeq-Anzeige' : 'dB (Z/Lin)';
+  $('calHowTo').innerHTML = CAL_HOWTO[settings.weighting] ?? CAL_HOWTO.Z;
+  $('measureBtn').textContent = `${CAL_SECONDS} s messen`;
   $('calRef').value = '';
   $('calMeasured').textContent = '–';
   $('calProgress').textContent = '';
@@ -282,7 +291,7 @@ function measureCalib() {
   $('measureBtn').disabled = true;
   const t0 = performance.now();
   const timer = setInterval(() => {
-    const left = 5 - Math.floor((performance.now() - t0) / 1000);
+    const left = CAL_SECONDS - Math.floor((performance.now() - t0) / 1000);
     $('calProgress').textContent = left > 0 ? `misst … ${left} s` : '';
     if (left > 0) return;
     clearInterval(timer);

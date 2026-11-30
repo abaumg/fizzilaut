@@ -1,5 +1,5 @@
 // App-Shell offline verfügbar machen. Bei Änderungen VERSION hochzählen.
-const VERSION = 'fizzilaut-v1';
+const VERSION = 'fizzilaut-v2';
 const ASSETS = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'icon.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (e) => {
