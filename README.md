@@ -27,7 +27,9 @@ Alles läuft lokal im Browser – es wird nichts aufgezeichnet, gespeichert oder
 
 ## Deployment
 
-Fizzilaut besteht nur aus statischen Dateien und braucht keinen Build. Den Ordner über einen beliebigen Webserver ausliefern.
+Fizzilaut besteht nur aus statischen Dateien und braucht keinen Build. Jeder Push auf `main` wird per GitHub Actions ([.github/workflows/pages.yml](.github/workflows/pages.yml)) auf GitHub Pages veröffentlicht: **https://fizzilaut.bmgn.rs**
+
+Neue Dateien, die ausgeliefert werden sollen, im Workflow-Schritt „Collect site files“ ergänzen.
 
 Hinweis: Der Mikrofonzugriff funktioniert nur über **HTTPS** oder **localhost**.
 
