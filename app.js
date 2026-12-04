@@ -415,7 +415,13 @@ window.addEventListener('pagehide', saveHistory);
 const canvas = $('chart');
 const ctx = canvas.getContext('2d');
 const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-const COLORS = { green: css('--green'), yellow: css('--yellow'), red: css('--red'), muted: css('--muted') };
+// Farben erst beim Zeichnen lesen: Safari führt das Modul teils aus, bevor style.css greift
+// (dann liefert getComputedStyle leere Strings und Canvas malt alles schwarz).
+const COLOR_FALLBACK = { green: '#34c759', yellow: '#ffcc00', red: '#ff3b30', muted: '#8a929c' };
+const COLORS = {};
+function readColors() {
+  for (const k in COLOR_FALLBACK) COLORS[k] = css('--' + k) || COLOR_FALLBACK[k];
+}
 const PAD = { l: 34, r: 10, t: 8, b: 20 };
 const fmt = (t, sec) => new Date(t * 1000).toLocaleTimeString('de-DE',
   sec ? { hour: '2-digit', minute: '2-digit', second: '2-digit' } : { hour: '2-digit', minute: '2-digit' });
@@ -440,6 +446,7 @@ function drawChart() {
   }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, W, H);
+  readColors();
 
   const now = Date.now() / 1000;
   const range = ui.range;
